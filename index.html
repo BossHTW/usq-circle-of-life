@@ -193,7 +193,7 @@ footer{padding:8px max(4vw,16px) 30px;padding-right:max(4vw,64px);max-width:1200
 
 <script>
 window.onerror=function(m,u,l,c){var d=document.getElementById('err');if(d){d.hidden=false;d.textContent='Something went wrong on this device: '+m+' (line '+l+'). Send a screenshot of this to the GM.'}};
-{
+(function(){'use strict';
 const ALLS=['10:00','11:30','13:00','14:30','16:00','17:30','19:00','20:30','22:00'].map(s=>{const[h,m]=s.split(':').map(Number);return h*60+m});
 let SESSIONS=ALLS;
 const ROLES=[['manager','Manager (MOD)','#ff6b6b'],['attendant','Rink Attendant','#2fd4c4'],['checkin','Check-In & Concessions','#b49cff'],['skate','Skate Shop & Lockers','#ffa24a'],['monitor','Rink Monitors','#6fd36a']];
@@ -275,7 +275,12 @@ const fmt=m=>{m=((Math.floor(m)%1440)+1440)%1440;const h=Math.floor(m/60),mm=m%6
 const zone=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',weekday:'long'});
 let sim=null;
 function simSec(){if(!sim)return null;const el=sim.paused?0:(Date.now()-sim.at)/1000*sim.speed;return Math.floor(sim.base+el)%86400}
-function now(){const p={};zone.formatToParts(new Date()).forEach(x=>p[x.type]=x.value);let sec=(+p.hour%24)*3600+ +p.minute*60+ +p.second;const ss=simSec();if(ss!==null)sec=ss;return{sec,key:p.year+p.month+p.day+(sim?'sim':''),day:p.weekday,date:new Date(+p.year,+p.month-1,+p.day)}}
+let OFF=0,SYNC='ipad';
+function getJSON(u){return Promise.race([fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}),new Promise((_,j)=>setTimeout(()=>j(0),6000))])}
+const SRC=[['https://worldtimeapi.org/api/timezone/Etc/UTC',j=>Date.parse(j.utc_datetime)||j.unixtime*1000],['https://timeapi.io/api/time/current/zone?timeZone=UTC',j=>Date.UTC(j.year,j.month-1,j.day,j.hour,j.minute,j.seconds,j.milliSeconds)]];
+function sync(k){k=k||0;if(k>=SRC.length){SYNC='ipad';return}const t0=Date.now();getJSON(SRC[k][0]).then(j=>{const t1=Date.now(),ms=SRC[k][1](j);if(!isFinite(ms))throw 0;OFF=ms-(t0+t1)/2;SYNC='net'}).catch(()=>sync(k+1))}
+sync();setInterval(sync,10*60*1000);
+function now(){const p={};zone.formatToParts(new Date(Date.now()+OFF)).forEach(x=>p[x.type]=x.value);let sec=(+p.hour%24)*3600+ +p.minute*60+ +p.second;const ss=simSec();if(ss!==null)sec=ss;return{sec,key:p.year+p.month+p.day+(sim?'sim':''),day:p.weekday,date:new Date(+p.year,+p.month-1,+p.day)}}
 
 function state(sec,n){SESSIONS=n&&n.date.getMonth()===11&&n.date.getDate()===31?ALLS.slice(0,8):ALLS;
  const m=sec/60,first=SESSIONS[0],last=SESSIONS[SESSIONS.length-1];
@@ -306,7 +311,7 @@ let render=function(){
  const n=now(),m=n.sec/60,st=state(n.sec,n);const wd=n.date.getDay(),nt=[];if(wd===3)nt.push('Tonight 8:30p: Midweek Merriment — expect bigger crowds');if(wd===0||wd===6)nt.push('Learn to Skate 8–9a: families show their FareHarbor confirmation at Check In');if(n.date.getMonth()===11&&n.date.getDate()===31)nt.push('New Year\'s Eve: last session 8:30p, rink closes 9:30p');$('note').textContent=nt.join(' · ');$('note').hidden=!nt.length;
  const hh=Math.floor(n.sec/3600),mm=Math.floor(n.sec/60)%60,ss=n.sec%60;
  $('clk').textContent=(hh%12||12)+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0')+(hh<12?' AM':' PM');
- $('dt').textContent=n.day+', '+n.date.toLocaleDateString('en-US',{month:'long',day:'numeric'})+' · Pacific';
+ $('dt').textContent=n.day+', '+n.date.toLocaleDateString('en-US',{month:'long',day:'numeric'})+' · Pacific · '+(SYNC==='net'?'internet time':'iPad clock');
  const left=Math.max(0,Math.round(st.end*60-n.sec)),h=Math.floor(left/3600),mi=Math.floor(left%3600/60),se=left%60;
  $('count').textContent=h?h+':'+String(mi).padStart(2,'0')+':'+String(se).padStart(2,'0'):mi+':'+String(se).padStart(2,'0');
  sizeText(h);
@@ -354,7 +359,7 @@ $('pgrid').innerHTML=ROLES.map(([k,n,c])=>`<button data-r="${k}" style="--c:${c}
 document.querySelectorAll('#pgrid button').forEach(b=>b.onclick=()=>{role=b.dataset.r;store.set('usq-role',role);lastKey='';$('pick').hidden=true;scrollTo(0,0);render()});
 $('switch').onclick=()=>{$('pick').hidden=false};
 render();setInterval(render,1000);
-}
+})();
 </script>
 </body>
 </html>
