@@ -42,13 +42,15 @@ button:focus-visible,select:focus-visible{outline:4px solid var(--ac);outline-of
 .roles button[aria-pressed=true]{border-color:var(--ac);background:var(--acd)}
 @media(max-width:700px){.roles{grid-template-columns:repeat(2,minmax(0,1fr))}.roles button:first-child{grid-column:1/-1}}
 .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:6px 0}
-.ring{container-type:inline-size;position:relative;width:min(84vw,56svh,640px);aspect-ratio:1}
-.ring svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.center{position:absolute;inset:17%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring{position:relative;width:84vw;max-width:640px;height:84vw;max-height:640px}
+@media(orientation:landscape){.ring{width:56vh;height:56vh}}
+@supports(height:1svh){@media(orientation:landscape){.ring{width:56svh;height:56svh}}}
+.ring svg{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible}
+.center{position:absolute;top:17%;left:17%;right:17%;bottom:17%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .now{font-size:clamp(18px,2.6vw,24px);font-weight:700;padding:8px 20px;text-align:center;border-radius:99px;background:var(--ac);color:#0b1218;line-height:1.2}
 .tm{font-size:clamp(14px,1.8vw,18px);color:var(--mute);letter-spacing:.04em}
-.count{font-size:clamp(56px,19cqw,140px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
-.until{font-size:clamp(17px,4.3cqw,28px);font-weight:700;margin-top:8px}
+.count{font-size:72px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.until{font-size:20px;font-weight:700;margin-top:8px}
 .sess{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:4px 0 8px}
 .sess b{font-size:15px;padding:4px 10px;border-radius:9px;border:2px solid var(--line);font-weight:400;white-space:nowrap}
 .sess b.past{opacity:.35}.sess b.cur{background:var(--ac);border-color:var(--ac);color:#0b1218;font-weight:700}
@@ -58,16 +60,17 @@ button:focus-visible,select:focus-visible{outline:4px solid var(--ac);outline-of
 @keyframes bob{50%{transform:translateY(6px)}}
 </style>
 <style>
-.pick{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:max(20px,env(safe-area-inset-top)) max(5vw,18px) 24px;overflow:auto}
+.pick{position:fixed;top:0;left:0;right:0;bottom:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:max(20px,env(safe-area-inset-top)) max(5vw,18px) 24px;overflow:auto}
 .pick[hidden]{display:none}
 .pick h1{font-size:clamp(32px,5vw,48px);text-align:center}
 .pick p{margin:0;color:var(--mute);font-size:20px;text-align:center}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;width:min(100%,980px)}
-.pgrid button{min-height:110px;border-radius:22px;border:3px solid var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card));font-size:clamp(22px,3vw,28px);font-weight:700;display:flex;align-items:center;gap:16px;padding:16px 22px;text-align:left}
+.pgrid button{min-height:110px;border-radius:22px;border:3px solid var(--c);background:var(--card);font-size:clamp(22px,3vw,28px);font-weight:700;display:flex;align-items:center;gap:16px;padding:16px 22px;text-align:left}
 .pgrid button i{width:26px;height:26px;border-radius:50%;background:var(--c);flex:none}
 .pgrid button small{display:block;font-size:17px;font-weight:400;color:var(--mute);margin-top:4px}
 .switch{border:2px solid var(--line);background:var(--card);border-radius:14px;min-height:48px;padding:6px 16px;font-size:17px;font-weight:700}
 </style>
+<p id="err" hidden style="position:fixed;left:10px;right:10px;bottom:10px;z-index:99;background:#7a1010;color:#fff;padding:14px;border-radius:12px;font-size:17px"></p>
 <section class="pick" id="pick" aria-label="Choose your role">
   <h1>Who are you working as?</h1>
   <p id="pclk">Tap your station to see your timer and tasks.</p>
@@ -189,6 +192,7 @@ footer{padding:8px max(4vw,16px) 30px;padding-right:max(4vw,64px);max-width:1200
 <footer>Rink clock in Pacific Time. Sessions 10:00a–10:00p, every 90 minutes (USQ Session Times sheet). Extra jobs from the "Got extra time?" sheets; closing from the End of Day Checklist. Based on the WBP Rink Management SOP, section 3C. Checkmarks reset each phase and stay on this iPad only. <button class="testbtn" id="testbtn">Test time</button></footer>
 
 <script>
+window.onerror=function(m,u,l,c){var d=document.getElementById('err');if(d){d.hidden=false;d.textContent='Something went wrong on this device: '+m+' (line '+l+'). Send a screenshot of this to the GM.'}};
 {
 const ALLS=['10:00','11:30','13:00','14:30','16:00','17:30','19:00','20:30','22:00'].map(s=>{const[h,m]=s.split(':').map(Number);return h*60+m});
 let SESSIONS=ALLS;
@@ -289,13 +293,15 @@ const ARCS=[['launch',-15,0],['skate',0,50],['final',50,60],['clear',60,75]];
 function arc(a0,a1,r){const p=a=>[200+r*Math.sin(a),200-r*Math.cos(a)];const[x0,y0]=p(a0),[x1,y1]=p(a1);return`M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${a1-a0>Math.PI?1:0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`}
 function drawRing(st,m){
  const live=st.s!==undefined&&st.ph!=='close',ang=x=>(x+15)/90*2*Math.PI;let o='';
- ARCS.forEach(([k,a,b])=>{const on=live&&st.ph===k,past=live&&ang(b)<=ang(m-st.s);o+=`<path d="${arc(ang(a)+.035,ang(b)-.035,170)}" fill="none" stroke="var(--ac)" stroke-width="${on?30:20}" opacity="${!live?.15:on?1:past?.22:.4}"/>`});
+ ARCS.forEach(([k,a,b])=>{const on=live&&st.ph===k,past=live&&ang(b)<=ang(m-st.s);o+=`<path d="${arc(ang(a)+.035,ang(b)-.035,170)}" fill="none" style="stroke:var(--ac)" stroke-width="${on?30:20}" opacity="${!live?.15:on?1:past?.22:.4}"/>`});
  if(live){const a=ang(m-st.s);o+=`<path d="${arc(ang(ARCS.find(x=>x[0]===st.ph)[1])+.035,Math.max(a,ang(ARCS.find(x=>x[0]===st.ph)[1])+.04),170)}" fill="none" stroke="#fff" stroke-width="6" opacity=".55"/><circle cx="${(200+170*Math.sin(a)).toFixed(1)}" cy="${(200-170*Math.cos(a)).toFixed(1)}" r="17" fill="#0b1218" stroke="#fff" stroke-width="6"/>`}
  $('ring').innerHTML=o;
 }
-const fill=(t,st)=>st.nx===undefined?t:t.replaceAll('{n15}',fmt(st.nx-15)).replaceAll('{n30}',fmt(st.nx-30)).replaceAll('{nx}',fmt(st.nx));
+const fill=(t,st)=>st.nx===undefined?t:t.split('{n15}').join(fmt(st.nx-15)).split('{n30}').join(fmt(st.nx-30)).split('{nx}').join(fmt(st.nx));
 const tasksFor=(r,st)=>st.ph==='closed'?[]:T[r][st.ph].map(t=>fill(t,st));
 let lastKey='';
+function sizeText(h){const w=document.querySelector('.ring').offsetWidth||400;$('count').style.fontSize=Math.round(w*(h?.13:.19))+'px';$('until').style.fontSize=Math.max(17,Math.round(w*.043))+'px'}
+addEventListener('resize',()=>sizeText(0));
 let render=function(){
  const n=now(),m=n.sec/60,st=state(n.sec,n);const wd=n.date.getDay(),nt=[];if(wd===3)nt.push('Tonight 8:30p: Midweek Merriment — expect bigger crowds');if(wd===0||wd===6)nt.push('Learn to Skate 8–9a: families show their FareHarbor confirmation at Check In');if(n.date.getMonth()===11&&n.date.getDate()===31)nt.push('New Year\'s Eve: last session 8:30p, rink closes 9:30p');$('note').textContent=nt.join(' · ');$('note').hidden=!nt.length;
  const hh=Math.floor(n.sec/3600),mm=Math.floor(n.sec/60)%60,ss=n.sec%60;
@@ -303,7 +309,7 @@ let render=function(){
  $('dt').textContent=n.day+', '+n.date.toLocaleDateString('en-US',{month:'long',day:'numeric'})+' · Pacific';
  const left=Math.max(0,Math.round(st.end*60-n.sec)),h=Math.floor(left/3600),mi=Math.floor(left%3600/60),se=left%60;
  $('count').textContent=h?h+':'+String(mi).padStart(2,'0')+':'+String(se).padStart(2,'0'):mi+':'+String(se).padStart(2,'0');
- $('count').style.fontSize=h?'clamp(44px,13cqw,100px)':'';
+ sizeText(h);
  $('until').textContent='until '+st.next+' · '+fmt(st.end);
  $('now').textContent=PH[st.ph]+(st.s!==undefined&&st.ph!=='close'?' · '+fmt(st.s)+' session':'');
  drawRing(st,m);
@@ -340,9 +346,9 @@ document.querySelectorAll('#roles button').forEach(b=>b.onclick=()=>{role=b.data
 function setSim(sec,keepPause){const p=keepPause&&sim?sim.paused:false;sim={base:((Math.floor(sec)%86400)+86400)%86400,at:Date.now(),speed:+$('spd').value,paused:p};$('banner').classList.add('show');$('live').classList.remove('on');$('pause').textContent=sim.paused?'Play':'Pause';render()}
 $('testbtn').onclick=()=>{$('sim').classList.add('show');scrollTo(0,0)};
 $('simr').oninput=e=>setSim(+e.target.value*60,true);
-document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>setSim((simSec()??now().sec)+ +b.dataset.j*60,true));
+document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>setSim((simSec()!==null?simSec():now().sec)+ +b.dataset.j*60,true));
 $('spd').onchange=()=>{if(sim)setSim(simSec(),true)};
-$('pause').onclick=()=>{const cur=simSec()??now().sec,was=sim?sim.paused:false;setSim(cur,false);sim.paused=!was;$('pause').textContent=sim.paused?'Play':'Pause'};
+$('pause').onclick=()=>{const cur=simSec()!==null?simSec():now().sec,was=sim?sim.paused:false;setSim(cur,false);sim.paused=!was;$('pause').textContent=sim.paused?'Play':'Pause'};
 $('live').onclick=()=>{sim=null;$('pause').textContent='Pause';$('banner').classList.remove('show');$('live').classList.add('on');lastKey='';render()};
 $('pgrid').innerHTML=ROLES.map(([k,n,c])=>`<button data-r="${k}" style="--c:${c}"><i></i><span>${n}<small>${DESC[k]}</small></span></button>`).join('');
 document.querySelectorAll('#pgrid button').forEach(b=>b.onclick=()=>{role=b.dataset.r;store.set('usq-role',role);lastKey='';$('pick').hidden=true;scrollTo(0,0);render()});
