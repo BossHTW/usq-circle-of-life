@@ -192,7 +192,7 @@ footer{padding:8px max(4vw,16px) 30px;padding-right:max(4vw,64px);max-width:1200
 <footer>Rink clock in Pacific Time. Sessions 10:00a–10:00p, every 90 minutes (USQ Session Times sheet). Extra jobs from the "Got extra time?" sheets; closing from the End of Day Checklist. Based on the WBP Rink Management SOP, section 3C. Checkmarks reset each phase and stay on this iPad only. <button class="testbtn" id="testbtn">Test time</button></footer>
 
 <script>
-window.onerror=function(m,u,l,c){var d=document.getElementById('err');if(d){d.hidden=false;d.textContent='Something went wrong on this device: '+m+' (line '+l+'). Send a screenshot of this to the GM.'}};
+window.onerror=function(m,u,l,c){if(!l||/^Script error/i.test(m))return;var d=document.getElementById('err');if(d){d.hidden=false;d.textContent='Something went wrong on this device: '+m+' (line '+l+'). Send a screenshot of this to the GM.'}};
 (function(){'use strict';
 const ALLS=['10:00','11:30','13:00','14:30','16:00','17:30','19:00','20:30','22:00'].map(s=>{const[h,m]=s.split(':').map(Number);return h*60+m});
 let SESSIONS=ALLS;
