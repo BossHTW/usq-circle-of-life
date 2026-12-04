@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1218">
+<title>USQ Circle of Life</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, plain, huge numbers — readable at arm's length by anyone
+   IDEA: the rink's clock ring (SOP 3C): one 90-minute loop, repeated all day
+   PICTURE: full-screen ring + T-minus; tasks wait one scroll below
+   COLOUR+TYPE: night rink dark; each role has its own accent; Atkinson Hyperlegible
+   LAYOUT: screen 1 timer, then must-do, slow-day jobs, team view; dots on the right */
+:root{color-scheme:dark;--bg:#0b1218;--card:#131e27;--card2:#1a2833;--ink:#f1f6fa;--mute:#9fb2c1;--line:#2a3b48;--ac:#ff6b6b;--acd:#ff6b6b33;--ok:#3ccf7e;--warn:#ffb020}
+body[data-role=manager]{--ac:#ff6b6b;--acd:#ff6b6b2e}
+body[data-role=attendant]{--ac:#2fd4c4;--acd:#2fd4c42e}
+body[data-role=checkin]{--ac:#b49cff;--acd:#b49cff2e}
+body[data-role=skate]{--ac:#ffa24a;--acd:#ffa24a2e}
+body[data-role=monitor]{--ac:#6fd36a;--acd:#6fd36a2e}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%;transition:background .4s}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:4px solid var(--ac);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body data-role="manager">
+
+<style>
+.banner{display:none;position:sticky;top:0;z-index:20;background:var(--warn);color:#1b1300;text-align:center;font-weight:700;padding:8px;font-size:17px}.banner.show{display:block}
+.hero{min-height:100svh;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) max(4vw,16px) 10px;background:radial-gradient(120% 70% at 50% 55%,var(--acd),transparent 70%)}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px}
+.top h1{font-size:24px}.top h1 small{display:block;font-size:15px;font-weight:400;color:var(--mute);margin-top:3px}
+.clock{font-size:30px;font-weight:700;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}.clock small{display:block;font-size:15px;font-weight:400;color:var(--mute)}
+.roles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0 6px}
+.roles button{min-height:64px;border:3px solid var(--line);background:var(--card);border-radius:16px;font-size:17px;font-weight:700;padding:6px;line-height:1.15;display:flex;align-items:center;justify-content:center;gap:8px}
+.roles button i{width:14px;height:14px;border-radius:50%;flex:none}
+.roles button[aria-pressed=true]{border-color:var(--ac);background:var(--acd)}
+@media(max-width:700px){.roles{grid-template-columns:repeat(2,minmax(0,1fr))}.roles button:first-child{grid-column:1/-1}}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:6px 0}
+.ring{container-type:inline-size;position:relative;width:min(84vw,56svh,640px);aspect-ratio:1}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.center{position:absolute;inset:17%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.now{font-size:clamp(18px,2.6vw,24px);font-weight:700;padding:8px 20px;text-align:center;border-radius:99px;background:var(--ac);color:#0b1218;line-height:1.2}
+.tm{font-size:clamp(14px,1.8vw,18px);color:var(--mute);letter-spacing:.04em}
+.count{font-size:clamp(56px,19cqw,140px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.until{font-size:clamp(17px,4.3cqw,28px);font-weight:700;margin-top:8px}
+.sess{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:4px 0 8px}
+.sess b{font-size:15px;padding:4px 10px;border-radius:9px;border:2px solid var(--line);font-weight:400;white-space:nowrap}
+.sess b.past{opacity:.35}.sess b.cur{background:var(--ac);border-color:var(--ac);color:#0b1218;font-weight:700}
+.note{text-align:center;margin:0 0 4px;color:var(--ac);font-weight:700;font-size:17px}
+.more{align-self:center;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:var(--ac);font-size:18px;font-weight:700;min-height:56px;padding:4px 20px}
+.more svg{width:34px;height:34px;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(6px)}}
+</style>
+<style>
+.pick{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:max(20px,env(safe-area-inset-top)) max(5vw,18px) 24px;overflow:auto}
+.pick[hidden]{display:none}
+.pick h1{font-size:clamp(32px,5vw,48px);text-align:center}
+.pick p{margin:0;color:var(--mute);font-size:20px;text-align:center}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;width:min(100%,980px)}
+.pgrid button{min-height:110px;border-radius:22px;border:3px solid var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card));font-size:clamp(22px,3vw,28px);font-weight:700;display:flex;align-items:center;gap:16px;padding:16px 22px;text-align:left}
+.pgrid button i{width:26px;height:26px;border-radius:50%;background:var(--c);flex:none}
+.pgrid button small{display:block;font-size:17px;font-weight:400;color:var(--mute);margin-top:4px}
+.switch{border:2px solid var(--line);background:var(--card);border-radius:14px;min-height:48px;padding:6px 16px;font-size:17px;font-weight:700}
+</style>
+<section class="pick" id="pick" aria-label="Choose your role">
+  <h1>Who are you working as?</h1>
+  <p id="pclk">Tap your station to see your timer and tasks.</p>
+  <div class="pgrid" id="pgrid"></div>
+</section>
+<div class="banner" id="banner">TEST MODE — not the real time. Use the slider just below.</div>
+<section class="simtop" id="s-test">
+  <div class="sim" id="sim" aria-label="Test time">
+    <h2><b>Test mode</b> — drag to any time of day</h2>
+    <input type="range" id="simr" min="480" max="1439" step="1" value="720" aria-label="Simulated time">
+    <div class="simrow">
+      <span class="simt" id="simt"></span>
+      <button data-j="-5">−5 min</button><button data-j="-1">−1 min</button><button data-j="1">+1 min</button><button data-j="5">+5 min</button>
+      <label>Speed <select id="spd"><option value="1">1×</option><option value="10">10×</option><option value="60">60×</option><option value="300">300×</option></select></label>
+      <button id="pause">Pause</button>
+      <button id="live" class="on">Back to live time</button>
+    </div>
+  </div>
+</section>
+<section class="hero" id="s-timer" data-label="Timer">
+  <header class="top">
+    <h1>Circle of Life <small>The Safeway Holiday Ice Rink in Union Square</small></h1>
+    <button class="switch" id="switch">Change role</button>
+    <div class="clock"><span id="clk">--:--</span><small id="dt">Pacific Time</small></div>
+  </header>
+  <nav class="roles" id="roles" aria-label="Choose your station"></nav>
+  <div class="stage">
+    <div class="now" id="now">Loading</div>
+    <div class="ring">
+      <svg id="ring" viewBox="0 0 400 400" aria-hidden="true"></svg>
+      <div class="center">
+        <div class="tm">T-MINUS</div>
+        <div class="count" id="count">--:--</div>
+        <div class="until" id="until"></div>
+      </div>
+    </div>
+  </div>
+  <div class="sess" id="sess" aria-label="Today's sessions"></div>
+  <p class="note" id="note" hidden></p>
+  <button class="more" id="more" aria-label="Show my tasks">Your tasks
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg>
+  </button>
+</section>
+
+<style>
+.dots{position:fixed;right:max(10px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:14px;z-index:10}
+.dots button{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;padding:0}
+.dots button span{width:14px;height:14px;border-radius:50%;border:2px solid var(--mute);transition:all .25s}
+.dots button[aria-current=true] span{background:var(--ac);border-color:var(--ac);transform:scale(1.35)}
+.dots button[hidden]{display:none}
+@media(max-width:600px){.dots{right:2px;gap:6px}}
+.wrap{padding:28px max(4vw,16px) 8px;padding-right:max(4vw,64px);max-width:1200px;margin:0 auto}
+.panel{background:var(--card);border-radius:22px;padding:20px 20px 12px;border:2px solid var(--line);border-top:6px solid var(--ac)}
+.panel h2{font-size:28px}.sub{color:var(--mute);font-size:18px;margin:6px 0 12px}
+.list{list-style:none;margin:0;padding:0}
+.list li+li{border-top:1px solid var(--line)}
+.chk{display:flex;gap:16px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;padding:15px 4px;font-size:21px;line-height:1.3}
+.box{flex:none;width:38px;height:38px;border:3px solid var(--ac);border-radius:10px;display:grid;place-items:center;font-size:24px;font-weight:700;margin-top:-4px;color:#0b1218}
+.chk[aria-pressed=true] .box{background:var(--ac)}
+.chk[aria-pressed=true] .t{text-decoration:line-through;color:var(--mute)}
+.done{margin:10px 0 8px;padding:12px 16px;border-radius:12px;background:#173527;color:#bdf5d2;font-weight:700;display:none}.done.show{display:block}
+</style>
+<nav class="dots" id="dots" aria-label="Page sections"></nav>
+<section class="wrap" id="s-must" data-label="Must do now">
+  <div class="panel" aria-live="polite">
+    <h2 id="mh">Must do now</h2>
+    <p class="sub" id="ms"></p>
+    <ul class="list" id="must"></ul>
+    <div class="done" id="done">All done — great work. Ask a neighbour station if they need a hand.</div>
+  </div>
+</section>
+
+<style>
+.rule{background:var(--card2);border-radius:12px;padding:12px 14px;margin:12px 0 4px;font-size:18px}
+.xnote{background:#3a2a06;color:#ffd77a;border-radius:12px;padding:12px 14px;margin:8px 0 0;font-weight:700;font-size:18px}
+.dim .opt{opacity:.45}
+.og{font-size:16px;letter-spacing:.06em;text-transform:uppercase;color:var(--ac);margin:18px 0 6px}
+.opt{columns:2 320px;column-gap:28px;margin:0 0 6px;padding-left:30px;font-size:19px}
+.opt li{break-inside:avoid;padding:6px 0}.opt li::marker{color:var(--ac);font-weight:700}
+.opt b{display:block;font-size:20px}.opt span{color:var(--mute);font-size:17px}
+.panel.soft{border-top-width:2px}
+.tag{display:inline-block;font-size:15px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--acd);color:var(--ac);vertical-align:middle;margin-left:8px}
+</style>
+<section class="wrap" id="s-slow" data-label="Slow-day jobs">
+  <div class="panel soft">
+    <h2>Slow right now? Extra jobs <span class="tag">optional</span></h2>
+    <p class="rule"><b>Before you start:</b> tell a manager you are off your post. Never during the skate exchange. One person from each post at a time.</p>
+    <p class="xnote" id="xnote" hidden>Skate exchange happening now — stay at your post. Extra jobs wait until skating starts.</p>
+    <div id="optw"></div>
+  </div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px;border-left:8px solid var(--c)}
+.card h3{font-size:21px;margin-bottom:4px;color:var(--c)}.card .w{font-size:15px;color:var(--mute);margin-bottom:6px}
+.card ul{margin:0;padding-left:20px;font-size:18px}.card li{padding:3px 0}
+.teamh{font-size:28px;margin-bottom:6px}.teamp{margin:0 0 14px;color:var(--mute);font-size:18px}
+</style>
+<section class="wrap" id="s-team" data-label="Who does what" hidden>
+  <h2 class="teamh">Who does what right now</h2>
+  <p class="teamp">Every station's must-do list for this phase — use it to direct the team or cover a station.</p>
+  <div class="grid" id="grid"></div>
+</section>
+
+<style>
+.simtop{padding:10px max(4vw,16px) 0}
+.sim{border:3px dashed var(--warn);border-radius:18px;padding:10px 16px;background:var(--card);display:none}.sim.show{display:block}
+.sim h2{font-size:22px;margin-bottom:8px}.sim h2 b{color:var(--warn)}
+.sim input[type=range]{width:100%;height:44px;accent-color:var(--warn)}
+.simrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.simrow button,.simrow select{min-height:44px;border:2px solid var(--line);background:var(--card2);border-radius:12px;padding:6px 14px;font-size:17px}
+.simrow .on{background:var(--warn);border-color:var(--warn);color:#1b1300}
+.simt{font-size:22px;font-weight:700;margin-right:auto;font-variant-numeric:tabular-nums}
+footer{padding:8px max(4vw,16px) 30px;padding-right:max(4vw,64px);max-width:1200px;margin:0 auto;color:var(--mute);font-size:15px}
+.testbtn{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:15px;padding:10px 0;min-height:44px}
+</style>
+
+<footer>Rink clock in Pacific Time. Sessions 10:00a–10:00p, every 90 minutes (USQ Session Times sheet). Extra jobs from the "Got extra time?" sheets; closing from the End of Day Checklist. Based on the WBP Rink Management SOP, section 3C. Checkmarks reset each phase and stay on this iPad only. <button class="testbtn" id="testbtn">Test time</button></footer>
+
+<script>
+{
+const ALLS=['10:00','11:30','13:00','14:30','16:00','17:30','19:00','20:30','22:00'].map(s=>{const[h,m]=s.split(':').map(Number);return h*60+m});
+let SESSIONS=ALLS;
+const ROLES=[['manager','Manager (MOD)','#ff6b6b'],['attendant','Rink Attendant','#2fd4c4'],['checkin','Check-In & Concessions','#b49cff'],['skate','Skate Shop & Lockers','#ffa24a'],['monitor','Rink Monitors','#6fd36a']];
+const PH={open:'Opening setup',launch:'Check-in & gear up',skate:'Skating',final:'Final 10 minutes',clear:'Clear ice & resurface',close:'Closing',closed:'Rink closed'};
+/* {n15} = 15 min before next session, {n30} = 30 min before, {nx} = next session */
+const T={
+manager:{
+ open:['Confirm with the Rink Attendant that the ice is ready','Everyone clocked in on TeamBridge, in full uniform, at their station','Hand out iPads, card reader, locker tokens and the 6 radios','Check FareHarbor for today\'s sessions, events and parties','TVs on; video loop playing','Security on site; cameras working','Walk the rink area — clean, no debris'],
+ launch:['Be at the skate exchange','Release the next group into the Skate Shop once the ice is ready','Watch the line — the session must start on time','Opening announcement plays when the ice opens'],
+ skate:['Watch the ice and guest safety','Monitors keep moving — no grouping or loitering','Enough monitors for the crowd (1 per 50 guests); extras help the Skate Shop','Check-In greeting guests; Skate Shop fast and friendly','Send people on lunch per the daily log'],
+ final:['10-minute announcement plays (or read the script)','Send two monitors to the front of the skate counter','Check-In clears the upper deck — no check-ins now','Get every station ready for the changeover'],
+ clear:['End-of-session announcement; skaters off the ice promptly','Stay at the skate exchange','Ice clear for resurfacing — nobody on the ice','Check-in for {nx} starts at {n15} (or {n30} if the upper deck is clear and staffed)','Watch the clock: returns must finish in 15 min'],
+ close:['TeamBridge: shifts match who worked; lunches over 5 hrs recorded; no overtime','Everyone (managers too) clocked out; missing punches fixed','Daily log: actual lunch times and notes for the opener; incidents reported today','FareHarbor session totals; check tomorrow\'s bookings and schedule','TVs off','Music off, lights and power off (except chiller and Zamboni charger/heater)','Office and chiller area locked; all gates and doors locked; walk the perimeter','Manager Daily Checklist form submitted']},
+attendant:{
+ open:['Zamboni powered and filled with hot water','Chiller check — fill in the Chiller Log','First resurface done and logged','Check dasher boards, gates and plexiglass','Melt tank working; tell the MOD the ice is ready'],
+ launch:['Finish the resurface — ice clear of people and water','Park the Zamboni, plug in heater and charger, fill the tank','Chiller check after the resurface + Chiller Log','Fill in the Resurfacer Log; tell the MOD the ice is ready'],
+ skate:['Walk the ice: low/high spots, cracks, debris','Zamboni ready for the next cut (water, charge)','Keep the Zamboni area tidy','Fix anything reported (benches, lockers, lights)'],
+ final:['Pre-check the Zamboni: log, horn, no warning tags','Be ready at the gate when the session ends'],
+ clear:['Confirm nobody is on the ice','Resurface: slow turns, careful braking, no riders','Exit the ice at once if anyone walks on'],
+ close:['Final resurface; Resurfacing Log and Chiller Log submitted','Chiller setpoint raised to 22 for overnight — touch no other switches','Zamboni filled with hot water and plugged in (heater + charger); melt tank clear','Never turn off the chiller or unplug the Zamboni — problems: call Gabriel first, then the GM']},
+checkin:{
+ open:['Get the iPad and card reader from the MOD','Log in to FareHarbor; card reader connected','Check today\'s events and parties','Upper deck clean and clear; concessions stocked','Clean the check-in area','Radio on — tell the MOD you\'re ready'],
+ launch:['Check guests in for the {nx} session','Verify tickets and waivers','Sell lockers and skate helpers','Greet everyone: "Welcome to the rink! How may I help you?"','Send guests straight to the Skate Shop'],
+ skate:['Next-session guests wait — check-in starts at {n15}','Walk-ups: sell the next session with tickets left','Keep the counter and concessions clean and stocked'],
+ final:['Clear the upper deck','Do NOT check anyone in during the last 10 minutes','Tell waiting guests check-in starts at {n15}'],
+ clear:['Start checking in at {n15} for the {nx} session','Starting early, up to {n30}, is OK only if the upper deck is fully clear AND concessions is open or someone is at the stairs','Keep new guests off the ice until the MOD releases them'],
+ close:['Close out FareHarbor and the card reader','All iPads, scanners and card readers on the chargers','Radio returned and charging','Clean the counter; restock concessions for tomorrow']},
+skate:{
+ open:['Skates racked by size, laces tucked','Lysol and sanitizer stocked','Lockers working; tokens ready','Skate helpers clean, sign posted','Radio on; area swept'],
+ launch:['Be in position at the counter','Ask each guest their regular shoe size (half size = next size up)','No more than 4 people behind the counter','Lockers: confirm payment, hand out tokens','Skate helpers only for kids 48" or shorter','Help guests lace up and tuck laces'],
+ skate:['Disinfect any early returns and rack them','Racks back in size order','Replace worn laces and insoles','Broken skate: mark it, put it in the repair bin and add a tally on the Skates to Repair sheet'],
+ final:['Clear the counter for returns','Lysol ready; everyone at the counter'],
+ clear:['Take skates back with a thank-you','Wipe, Lysol, wrap and tuck laces, hang on the right rack','No odd skates left on the floor','Skate helpers back in the corral'],
+ close:['Skates returned, disinfected, laces tucked, racked by size','Broken pairs marked and set aside','Locker tokens collected (check the bottom row); lockers empty','Skate helpers counted; jackets and vests hung up','Lost & found bagged, dated and logged']},
+monitor:{
+ open:['High-vis vest on; radio on','Walk the ice and deck for debris or hazards','Know the exits; entrance chains in place'],
+ launch:['Stand in front of the skate counter and help guests','Help guests lace up and tuck laces','Open the entrances when the MOD opens the ice','Spread out: entrances, center, corners'],
+ skate:['You are on the ice, on lunch, or helping the Skate Shop (only if there are enough monitors for the crowd)','Keep moving around the ice — no grouping or loitering','Stop trains, rough play, skating backward, carried kids or items, food on ice','Kids must be with an adult','A fall: never lift a guest. Injured: don\'t move them, call the MOD'],
+ final:['Two monitors go to the front of the skate counter','At least one monitor stays on the ice'],
+ clear:['Clear the ice calmly','Chain the entrances closed; stand aside during resurfacing','One monitor helps the Rink Attendant with the ice','No skating during or after resurfacing'],
+ close:['Every skater off the ice; rink entrance closed','Trash out, new bags in every bin','Sweep the deck and exit ramp; lost items to lost & found','Return vest and radio']}};
+const X={
+ sweep:['Sweep & vacuum','Upper and lower deck, anywhere skaters walk. Especially the exit ramp.'],
+ bags:['Replace the garbage bags','Every bin on the deck, Check In and the Skate Shop. Tie off full bags and take them out.'],
+ flyers:['Restock the flyers','Box in the office. Fill the signs at all 3 exits: Check In entrance, exit ramp, emergency exit ramp.'],
+ reorg:['Reorganize the skates','Rack by size, sizes facing out, laces tucked in.'],
+ repair:['Skate repair station','Experienced staff only. Troubleshoot skates, match mismatched pairs and put them away. Mark defective pairs and set them aside.'],
+ jackets:['Organize jackets & vests','Fold and sort by size.'],
+ tokens:['Collect locker tokens','Bottom row of lockers. Hand them to the manager.'],
+ wipe:['Wipe down benches & counters','Deck benches, Check In counter, Skate Shop counter.'],
+ disinfect:['Disinfect returned skates','Spray, let dry, rack by size.'],
+ hazards:['Walk the deck for hazards','Wet spots, loose mats, debris. Put out a wet-floor sign and tell a manager.'],
+ outside:['Pick up outside the rink','Perimeter, queue line and the exits.'],
+ count:['Count helpers, gloves & socks','Restock and tell a manager what is running low.'],
+ charge:['Charge the gear','iPads and spare radios on the chargers.'],
+ lost:['Tidy lost & found','Bag it, label it with the date, log it.'],
+ m_walk:['Walk every station and coach','Check uniforms and that everyone is at their post.'],
+ m_tb:['TeamBridge check','Shifts match who is working; lunches on track before the 5th hour; no one heading into overtime.'],
+ m_logs:['Check the logs','Chiller and Resurfacing logs filled in; daily log updated with actual lunch times.'],
+ m_tmrw:['Look ahead','Tomorrow\'s schedule (open shifts, call-outs), bookings and private events in FareHarbor.'],
+ m_break:['Break room and team supplies','No food left out; team-care supplies stocked; snacks out (not the whole box).'],
+ a_boards:['Dasher boards, gates & kickplates','Look for loose bolts or damage; gates open, close and lock smoothly.'],
+ a_plexi:['Clean the plexiglass','Inside and out, all the way around.'],
+ a_bench:['Benches & lockers','Benches solid and clean; lockers secure on the wall.'],
+ a_helpers:['Inspect skate helpers','Repair or pull any that are damaged.'],
+ a_ice:['Check the ice','Thickness 1.5" to 2"; note low or high spots.']};
+const ALL=['sweep','bags','flyers','reorg','repair','jackets','tokens'],MORE=['wipe','disinfect','hazards','outside','count','charge','lost'];
+const OPT={
+ skate:[['Skate Shop first',['repair','reorg','disinfect','jackets','count']],['Then help the whole rink',['sweep','bags','flyers','tokens']],['All done? Keep going',['wipe','hazards','outside','charge','lost']]],
+ checkin:[['Check In first',['flyers','wipe','charge','lost','tokens']],['Then help the whole rink',['sweep','bags','reorg','repair','jackets']],['All done? Keep going',['disinfect','hazards','outside','count']]],
+ monitor:[['Rink Monitors first',['sweep','bags','hazards','outside','tokens']],['Then help the whole rink',['flyers','reorg','repair','jackets']],['All done? Keep going',['wipe','disinfect','count','charge','lost']]],
+ attendant:[['Rink Attendant first',['a_boards','a_plexi','a_bench','a_helpers','a_ice']],['Then help the whole rink',ALL],['All done? Keep going',MORE]],
+ manager:[['Manager first',['m_walk','m_tb','m_logs','m_tmrw','m_break']],['Help the whole rink',ALL],['All done? Keep going',MORE]]};
+const DESC={manager:'Run the floor, see every station',attendant:'Ice, Zamboni and chiller',checkin:'Guests, tickets, upper deck',skate:'Skates, lockers, helpers',monitor:'Safety on the ice'};
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let role=store.get('usq-role')||'manager';if(!T[role])role='manager';
+const fmt=m=>{m=((Math.floor(m)%1440)+1440)%1440;const h=Math.floor(m/60),mm=m%60;return (h%12||12)+':'+String(mm).padStart(2,'0')+(h<12?'a':'p')};
+const zone=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',weekday:'long'});
+let sim=null;
+function simSec(){if(!sim)return null;const el=sim.paused?0:(Date.now()-sim.at)/1000*sim.speed;return Math.floor(sim.base+el)%86400}
+function now(){const p={};zone.formatToParts(new Date()).forEach(x=>p[x.type]=x.value);let sec=(+p.hour%24)*3600+ +p.minute*60+ +p.second;const ss=simSec();if(ss!==null)sec=ss;return{sec,key:p.year+p.month+p.day+(sim?'sim':''),day:p.weekday,date:new Date(+p.year,+p.month-1,+p.day)}}
+
+function state(sec,n){SESSIONS=n&&n.date.getMonth()===11&&n.date.getDate()===31?ALLS.slice(0,8):ALLS;
+ const m=sec/60,first=SESSIONS[0],last=SESSIONS[SESSIONS.length-1];
+ if(m<first-15)return{ph:'open',end:first-15,next:'Check-in opens',i:-1,nx:first};
+ if(m>=last+75)return{ph:'closed',end:first-15+1440,next:'Tomorrow\'s check-in',i:-1};
+ if(m>=last+60)return{ph:'close',end:last+75,next:'Rink closed',i:SESSIONS.length-1,s:last};
+ for(let i=0;i<SESSIONS.length;i++){const s=SESSIONS[i],nx=SESSIONS[i+1];
+  if(m<s)return{ph:'launch',end:s,next:'Ice opens',i,s,nx:s};
+  if(m<s+50)return{ph:'skate',end:s+50,next:'10-minute warning',i,s,nx};
+  if(m<s+60)return{ph:'final',end:s+60,next:'Session ends',i,s,nx};
+  if(m<s+75&&nx!==undefined)return{ph:'clear',end:s+75,next:'Next check-in',i,s,nx};}
+ return{ph:'close',end:last+75,next:'Rink closed',i:SESSIONS.length-1,s:last};
+}
+const ARCS=[['launch',-15,0],['skate',0,50],['final',50,60],['clear',60,75]];
+function arc(a0,a1,r){const p=a=>[200+r*Math.sin(a),200-r*Math.cos(a)];const[x0,y0]=p(a0),[x1,y1]=p(a1);return`M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${a1-a0>Math.PI?1:0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`}
+function drawRing(st,m){
+ const live=st.s!==undefined&&st.ph!=='close',ang=x=>(x+15)/90*2*Math.PI;let o='';
+ ARCS.forEach(([k,a,b])=>{const on=live&&st.ph===k,past=live&&ang(b)<=ang(m-st.s);o+=`<path d="${arc(ang(a)+.035,ang(b)-.035,170)}" fill="none" stroke="var(--ac)" stroke-width="${on?30:20}" opacity="${!live?.15:on?1:past?.22:.4}"/>`});
+ if(live){const a=ang(m-st.s);o+=`<path d="${arc(ang(ARCS.find(x=>x[0]===st.ph)[1])+.035,Math.max(a,ang(ARCS.find(x=>x[0]===st.ph)[1])+.04),170)}" fill="none" stroke="#fff" stroke-width="6" opacity=".55"/><circle cx="${(200+170*Math.sin(a)).toFixed(1)}" cy="${(200-170*Math.cos(a)).toFixed(1)}" r="17" fill="#0b1218" stroke="#fff" stroke-width="6"/>`}
+ $('ring').innerHTML=o;
+}
+const fill=(t,st)=>st.nx===undefined?t:t.replaceAll('{n15}',fmt(st.nx-15)).replaceAll('{n30}',fmt(st.nx-30)).replaceAll('{nx}',fmt(st.nx));
+const tasksFor=(r,st)=>st.ph==='closed'?[]:T[r][st.ph].map(t=>fill(t,st));
+let lastKey='';
+let render=function(){
+ const n=now(),m=n.sec/60,st=state(n.sec,n);const wd=n.date.getDay(),nt=[];if(wd===3)nt.push('Tonight 8:30p: Midweek Merriment — expect bigger crowds');if(wd===0||wd===6)nt.push('Learn to Skate 8–9a: families show their FareHarbor confirmation at Check In');if(n.date.getMonth()===11&&n.date.getDate()===31)nt.push('New Year\'s Eve: last session 8:30p, rink closes 9:30p');$('note').textContent=nt.join(' · ');$('note').hidden=!nt.length;
+ const hh=Math.floor(n.sec/3600),mm=Math.floor(n.sec/60)%60,ss=n.sec%60;
+ $('clk').textContent=(hh%12||12)+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0')+(hh<12?' AM':' PM');
+ $('dt').textContent=n.day+', '+n.date.toLocaleDateString('en-US',{month:'long',day:'numeric'})+' · Pacific';
+ const left=Math.max(0,Math.round(st.end*60-n.sec)),h=Math.floor(left/3600),mi=Math.floor(left%3600/60),se=left%60;
+ $('count').textContent=h?h+':'+String(mi).padStart(2,'0')+':'+String(se).padStart(2,'0'):mi+':'+String(se).padStart(2,'0');
+ $('count').style.fontSize=h?'clamp(44px,13cqw,100px)':'';
+ $('until').textContent='until '+st.next+' · '+fmt(st.end);
+ $('now').textContent=PH[st.ph]+(st.s!==undefined&&st.ph!=='close'?' · '+fmt(st.s)+' session':'');
+ drawRing(st,m);
+ $('sess').innerHTML=SESSIONS.map((s,i)=>`<b class="${m>=s+60?'past':(i===st.i&&st.ph!=='close'?'cur':'')}">${fmt(s)}</b>`).join('');
+ const key=n.key+'|'+st.ph+'|'+st.i+'|'+role;
+ if(key!==lastKey){lastKey=key;build(st,key)}
+ const sv=simSec();$('simt').textContent=sv!==null?fmt(sv/60)+' (simulated)':'Live: '+$('clk').textContent;if(sv!==null)$('simr').value=Math.min(1439,Math.max(480,Math.floor(sv/60)));
+};
+function build(st,key){
+ document.body.dataset.role=role;
+ document.querySelectorAll('#roles button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===role));
+ const name=ROLES.find(r=>r[0]===role)[1],list=tasksFor(role,st);
+ $('mh').textContent=st.ph==='closed'?'Rink is closed':'Must do now — '+name;
+ $('ms').textContent=st.ph==='closed'?'See you tomorrow. Opening tasks show up before check-in.':PH[st.ph]+'. Finish before: '+st.next+' at '+fmt(st.end)+'.';
+ let saved={};try{saved=JSON.parse(store.get('usq-chk|'+key)||'{}')}catch(e){}
+ $('must').innerHTML=list.map((t,i)=>`<li><button class="chk" data-i="${i}" aria-pressed="${!!saved[i]}"><span class="box" aria-hidden="true">${saved[i]?'✓':''}</span><span class="t">${t}</span></button></li>`).join('');
+ const upd=()=>{const all=[...document.querySelectorAll('#must .chk')];$('done').classList.toggle('show',all.length>0&&all.every(b=>b.getAttribute('aria-pressed')==='true'))};
+ document.querySelectorAll('#must .chk').forEach(b=>b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);b.querySelector('.box').textContent=on?'✓':'';saved[b.dataset.i]=on;store.set('usq-chk|'+key,JSON.stringify(saved));upd()});
+ upd();
+ const busy=st.ph==='launch'||st.ph==='clear';$('xnote').hidden=!busy;$('optw').classList.toggle('dim',busy);
+ let no=1;$('optw').innerHTML=OPT[role].map(([h,ids])=>{const st0=no;no+=ids.length;return `<h3 class="og">${h}</h3><ol class="opt" start="${st0}">${ids.map(k=>`<li><b>${X[k][0]}</b><span>${X[k][1]}</span></li>`).join('')}</ol>`}).join('');
+ const showTeam=role==='manager'&&st.ph!=='closed';$('s-team').hidden=!showTeam;
+ if(showTeam)$('grid').innerHTML=ROLES.filter(r=>r[0]!=='manager').map(([k,nm,c])=>`<div class="card" style="--c:${c}"><h3>${nm}</h3><div class="w">${PH[st.ph]}</div><ul>${tasksFor(k,st).map(t=>`<li>${t}</li>`).join('')}</ul></div>`).join('');
+ buildDots();
+}
+const SECS=['s-timer','s-must','s-slow','s-team'];
+function buildDots(){$('dots').innerHTML=SECS.map(id=>`<button data-s="${id}" aria-label="Go to ${$(id).dataset.label}" ${$(id).hidden?'hidden':''}><span></span></button>`).join('');
+ document.querySelectorAll('#dots button').forEach(b=>b.onclick=()=>$(b.dataset.s).scrollIntoView());markDot()}
+function markDot(){const mid=innerHeight*.35;let cur='s-timer';SECS.forEach(id=>{const e=$(id);if(!e.hidden&&e.getBoundingClientRect().top<mid)cur=id});document.querySelectorAll('#dots button').forEach(b=>b.setAttribute('aria-current',b.dataset.s===cur))}
+addEventListener('scroll',markDot,{passive:true});addEventListener('resize',markDot);
+$('more').onclick=()=>$('s-must').scrollIntoView();
+$('roles').innerHTML=ROLES.map(([k,n,c])=>`<button data-r="${k}" aria-pressed="${k===role}"><i style="background:${c}"></i>${n}</button>`).join('');
+document.querySelectorAll('#roles button').forEach(b=>b.onclick=()=>{role=b.dataset.r;store.set('usq-role',role);lastKey='';render()});
+function setSim(sec,keepPause){const p=keepPause&&sim?sim.paused:false;sim={base:((Math.floor(sec)%86400)+86400)%86400,at:Date.now(),speed:+$('spd').value,paused:p};$('banner').classList.add('show');$('live').classList.remove('on');$('pause').textContent=sim.paused?'Play':'Pause';render()}
+$('testbtn').onclick=()=>{$('sim').classList.add('show');scrollTo(0,0)};
+$('simr').oninput=e=>setSim(+e.target.value*60,true);
+document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>setSim((simSec()??now().sec)+ +b.dataset.j*60,true));
+$('spd').onchange=()=>{if(sim)setSim(simSec(),true)};
+$('pause').onclick=()=>{const cur=simSec()??now().sec,was=sim?sim.paused:false;setSim(cur,false);sim.paused=!was;$('pause').textContent=sim.paused?'Play':'Pause'};
+$('live').onclick=()=>{sim=null;$('pause').textContent='Pause';$('banner').classList.remove('show');$('live').classList.add('on');lastKey='';render()};
+$('pgrid').innerHTML=ROLES.map(([k,n,c])=>`<button data-r="${k}" style="--c:${c}"><i></i><span>${n}<small>${DESC[k]}</small></span></button>`).join('');
+document.querySelectorAll('#pgrid button').forEach(b=>b.onclick=()=>{role=b.dataset.r;store.set('usq-role',role);lastKey='';$('pick').hidden=true;scrollTo(0,0);render()});
+$('switch').onclick=()=>{$('pick').hidden=false};
+render();setInterval(render,1000);
+}
+</script>
+</body>
+</html>
